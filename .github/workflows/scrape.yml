@@ -13,15 +13,55 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Fetch and deduplicate songs
+      - name: Fetch and organize songs by category and channel
         run: |
-          touch songs.txt
-          curl -s https://moodmedia.com https://moodmedia.com | grep -oE "openArtModal\('[0-9]+'\)" | grep -oE "[0-9]+" | sort -u | xargs -P 10 -I {} curl -s "https://moodmedia.com{}.xml" | perl -0777 -ne 'while(/<(?:curr|prev)_song>.*?<title>(.*?)<\/title>.*?<artist>(.*?)<\/artist>/sg){print "$2 - $1\n"}' >> songs.txt
-          awk '!seen[tolower($0)]++' songs.txt > tmp.txt && mv tmp.txt songs.txt
-      - name: Save list
+          perl -e '
+            use strict; use warnings;
+            my $host = "https://" . "https://moodmedia.com";
+            my %channels;
+            for my $page ("encompass-sr.html", "encompass-le.html") {
+              my $html = `curl -s "$host/$page"`;
+              while ($html =~ /<div class="card-h[^"]*">(.*?)<\/div>\s*<ul class="list">(.*?)<\/ul>/sg) {
+                my ($cat, $ul) = ($1, $2);
+                $cat =~ s/[^\w\s&-]//g;
+                $cat =~ s/^\s+|\s+$//g;
+                while ($ul =~ /openArtModal\x27(\d+)\x27\)">(.*?)<\/a>/sg) {
+                  my ($id, $name) = ($1, $2);
+                  $name =~ s/[^\w\s&()-]//g;
+                  $name =~ s/^\s+|\s+$//g;
+                  $channels{$id} = [$cat, $name];
+                }
+              }
+            }
+            for my $id (sort keys %channels) {
+              my ($cat, $name) = @{$channels{$id}};
+              my $xml = `curl -s "$host/wpn/xml/$id.xml"`;
+              my @songs;
+              while ($xml =~ /<(?:curr|prev)_song>.*?<title>(.*?)<\/title>.*?<artist>(.*?)<\/artist>/sg) {
+                my ($t, $a) = ($1, $2);
+                for ($t, $a) { s/&amp;/&/g; s/&apos;/\x27/g; s/&quot;/"/g; s/^\s+|\s+$//g; }
+                push @songs, "$a - $t" if $a && $t;
+              }
+              next unless @songs;
+              mkdir $cat unless -d $cat;
+              my $file = "$cat/$name.txt";
+              my %seen;
+              if (-f $file) {
+                open my $in, "<:utf8", $file;
+                while (<$in>) { chomp; $seen{lc $_} = 1; }
+                close $in;
+              }
+              open my $out, ">>:utf8", $file;
+              for my $s (@songs) {
+                print $out "$s\n" unless $seen{lc $s}++;
+              }
+              close $out;
+            }
+          '
+      - name: Save lists
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add songs.txt
-          git diff --staged --quiet || git commit -m "Update songs"
+          git add .
+          git diff --staged --quiet || git commit -m "Update channel song lists"
           git push
