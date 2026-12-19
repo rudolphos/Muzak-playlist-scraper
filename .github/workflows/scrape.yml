@@ -12,17 +12,11 @@ jobs:
   scrape:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Fetch and deduplicate songs
         run: |
           touch songs.txt
-          curl -s https://moodmedia.com https://moodmedia.com \
-
-            | grep -oE "openArtModal\('[0-9]+'\)" | grep -oE "[0-9]+" | sort -u \
-            | xargs -P 10 -I {} curl -s "https://moodmedia.com{}.xml" \
-
-            | perl -0777 -ne 'while(/<(?:curr|prev)_song>.*?<title>(.*?)<\/title>.*?<artist>(.*?)<\/artist>/sg){print "$2 - $1\n"}' \
-            >> songs.txt
+          curl -s https://moodmedia.com https://moodmedia.com | grep -oE "openArtModal\('[0-9]+'\)" | grep -oE "[0-9]+" | sort -u | xargs -P 10 -I {} curl -s "https://moodmedia.com{}.xml" | perl -0777 -ne 'while(/<(?:curr|prev)_song>.*?<title>(.*?)<\/title>.*?<artist>(.*?)<\/artist>/sg){print "$2 - $1\n"}' >> songs.txt
           awk '!seen[tolower($0)]++' songs.txt > tmp.txt && mv tmp.txt songs.txt
       - name: Save list
         run: |
