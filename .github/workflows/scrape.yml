@@ -17,15 +17,15 @@ jobs:
         run: |
           perl -e '
             use strict; use warnings;
-            my $host = "https://" . "https://moodmedia.com";
+            my $host = join(".", "https://moodwpn", "moodmedia", "com");
             my %channels;
             for my $page ("encompass-sr.html", "encompass-le.html") {
-              my $html = `curl -s "$host/$page"`;
+              my $html = `curl -sL "$host/$page"`;
               while ($html =~ /<div class="card-h[^"]*">(.*?)<\/div>\s*<ul class="list">(.*?)<\/ul>/sg) {
                 my ($cat, $ul) = ($1, $2);
                 $cat =~ s/[^\w\s&-]//g;
                 $cat =~ s/^\s+|\s+$//g;
-                while ($ul =~ /openArtModal\x27(\d+)\x27\)">(.*?)<\/a>/sg) {
+                while ($ul =~ /openArtModal\(\x27(\d+)\x27\)">(.*?)<\/a>/sg) {
                   my ($id, $name) = ($1, $2);
                   $name =~ s/[^\w\s&()-]//g;
                   $name =~ s/^\s+|\s+$//g;
@@ -33,9 +33,10 @@ jobs:
                 }
               }
             }
+            print "Found " . scalar(keys %channels) . " channels.\n";
             for my $id (sort keys %channels) {
               my ($cat, $name) = @{$channels{$id}};
-              my $xml = `curl -s "$host/wpn/xml/$id.xml"`;
+              my $xml = `curl -sL "$host/wpn/xml/$id.xml"`;
               my @songs;
               while ($xml =~ /<(?:curr|prev)_song>.*?<title>(.*?)<\/title>.*?<artist>(.*?)<\/artist>/sg) {
                 my ($t, $a) = ($1, $2);
@@ -52,10 +53,15 @@ jobs:
                 close $in;
               }
               open my $out, ">>:utf8", $file;
+              my $added = 0;
               for my $s (@songs) {
-                print $out "$s\n" unless $seen{lc $s}++;
+                if (!$seen{lc $s}++) {
+                  print $out "$s\n";
+                  $added++;
+                }
               }
               close $out;
+              print "[$cat/$name.txt] +$added new\n" if $added;
             }
           '
       - name: Save lists
