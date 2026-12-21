@@ -17,17 +17,18 @@ jobs:
         run: |
           perl -e '
             use strict; use warnings;
+            use Encode qw(decode);
             my $host = join(".", "https://moodwpn", "moodmedia", "com");
             my %channels;
             for my $page ("encompass-sr.html", "encompass-le.html") {
               my $html = `curl -sL "$host/$page"`;
               while ($html =~ /<div class="card-h[^"]*">(.*?)<\/div>\s*<ul class="list">(.*?)<\/ul>/sg) {
                 my ($cat, $ul) = ($1, $2);
-                $cat =~ s/[^\w\s&-]//g;
+                $cat =~ s/[^A-Za-z0-9_\s&-]//g;
                 $cat =~ s/^\s+|\s+$//g;
                 while ($ul =~ /openArtModal\(\x27(\d+)\x27\)">(.*?)<\/a>/sg) {
                   my ($id, $name) = ($1, $2);
-                  $name =~ s/[^\w\s&()-]//g;
+                  $name =~ s/[^A-Za-z0-9_\s&()-]//g;
                   $name =~ s/^\s+|\s+$//g;
                   $channels{$id} = [$cat, $name];
                 }
@@ -36,38 +37,69 @@ jobs:
             print "Found " . scalar(keys %channels) . " channels.\n";
             for my $id (sort keys %channels) {
               my ($cat, $name) = @{$channels{$id}};
-              my $xml = `curl -sL "$host/wpn/xml/$id.xml"`;
+              my $raw_xml = `curl -sL "$host/wpn/xml/$id.xml"`;
+              my $xml = decode("UTF-8", $raw_xml, Encode::FB_DEFAULT);
               my @songs;
-              while ($xml =~ /<(?:curr|prev)_song>.*?<title>(.*?)<\/title>.*?<artist>(.*?)<\/artist>/sg) {
-                my ($t, $a) = ($1, $2);
-                for ($t, $a) { s/&amp;/&/g; s/&apos;/\x27/g; s/&quot;/"/g; s/^\s+|\s+$//g; }
-                push @songs, "$a - $t" if $a && $t;
+              while ($xml =~ /<(?:curr|prev)_song>(.*?)<\/(?:curr|prev)_song>/sg) {
+                my $block = $1;
+                my ($a)  = $block =~ /<artist>(.*?)<\/artist>/s;
+                my ($t)  = $block =~ /<title>(.*?)<\/title>/s;
+                my ($cd) = $block =~ /<cd>(.*?)<\/cd>/s;
+                $_ //= "" for ($a, $t, $cd);
+                for ($a, $t, $cd) {
+                  s/&amp;/&/g; s/&apos;/\x27/g; s/&quot;/"/g; s/&lt;/</g; s/&gt;/>/g;
+                  s/\s+/ /g; s/^\s+|\s+$//g;
+                }
+                $cd =~ s/\|/\//g;
+                push @songs, ["$a - $t", $cd] if $a ne "" && $t ne "";
               }
               next unless @songs;
               mkdir $cat unless -d $cat;
               my $file = "$cat/$name.txt";
-              my %seen;
+              my (@lines, %idx, %has_cd);
               if (-f $file) {
                 open my $in, "<:utf8", $file;
-                while (<$in>) { chomp; $seen{lc $_} = 1; }
+                while (<$in>) {
+                  chomp;
+                  next unless /\S/;
+                  my ($base, $old_cd) = /^(.*?)\s+\|\s+([^|]+)$/ ? ($1, $2) : ($_, "");
+                  my $key = lc $base;
+                  if (!exists $idx{$key}) {
+                    $idx{$key} = scalar @lines;
+                    $has_cd{$key} = ($old_cd ne "") ? 1 : 0;
+                    push @lines, $_;
+                  }
+                }
                 close $in;
               }
-              open my $out, ">>:utf8", $file;
-              my $added = 0;
-              for my $s (@songs) {
-                if (!$seen{lc $s}++) {
-                  print $out "$s\n";
-                  $added++;
+              my $changed = 0;
+              for my $item (@songs) {
+                my ($base, $cd) = @$item;
+                my $key = lc $base;
+                my $line = $cd ne "" ? "$base | $cd" : $base;
+                if (!exists $idx{$key}) {
+                  $idx{$key} = scalar @lines;
+                  $has_cd{$key} = ($cd ne "") ? 1 : 0;
+                  push @lines, $line;
+                  $changed++;
+                } elsif (!$has_cd{$key} && $cd ne "") {
+                  $lines[$idx{$key}] = $line;
+                  $has_cd{$key} = 1;
+                  $changed++;
                 }
               }
-              close $out;
-              print "[$cat/$name.txt] +$added new\n" if $added;
+              if ($changed) {
+                open my $out, ">:utf8", $file;
+                print $out "$_\n" for @lines;
+                close $out;
+                print "[$cat/$name.txt] +$changed updated\n";
+              }
             }
           '
       - name: Save lists
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
           git diff --staged --quiet || git commit -m "Update channel song lists"
           git push
