@@ -1,8 +1,6 @@
 name: Scrape Mood Media Muzak playlist
 
 on:
-  schedule:
-    - cron: '*/30 * * * *'
   workflow_dispatch:
 
 permissions:
