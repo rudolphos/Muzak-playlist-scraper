@@ -36,7 +36,7 @@ jobs:
             for my $id (sort keys %channels) {
               my ($cat, $name) = @{$channels{$id}};
               my $raw_xml = `curl -sL "$host/wpn/xml/$id.xml"`;
-              my $xml = decode("UTF-8", $raw_xml, Encode::FB_DEFAULT);
+              my $xml = eval { decode("UTF-8", $raw_xml, Encode::FB_CROAK) } // decode("Windows-1252", $raw_xml);
               my @songs;
               while ($xml =~ /<(?:curr|prev)_song>(.*?)<\/(?:curr|prev)_song>/sg) {
                 my $block = $1;
