@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Clean up broken characters
+        run: |
+          find . -name "*.txt" -exec sed -i '/\xEF\xBF\xBD/d' {} +
       - name: Fetch and organize songs by category and channel
         run: |
           perl -e '
@@ -97,7 +100,7 @@ jobs:
       - name: Save lists
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add .
           git diff --staged --quiet || git commit -m "Update channel song lists"
           git push
