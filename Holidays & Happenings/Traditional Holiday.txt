@@ -47,7 +47,7 @@ Frank Sinatra - Jingle Bells
 Johnny Mathis - Winter Weather
 The Andrews Sisters - Dig That Crazy Santa Claus
 Burl Ives - Christmas Dream
-Peggy Lee - Winter Wonderland
+Peggy Lee - Winter Wonderland | 'Twas the Night Before Christmas
 Tony Bennett - Let It Snow
 The Count Basie Orchestra - It's Beginning To Look A Lot Like Christmas
 Perry Como - December
@@ -405,3 +405,5 @@ Brenda Lee - Papa Noel | BEST OF/20TH CENTURY - CHRISTMAS
 Ella Fitzgerald and Louis Armstrong - I've Got My Love To Keep Me Warm | Cheek To Cheek
 Lena Horne - Have Yourself A Merry Little Christmas | MERRY FROM LENA
 Glenn Miller Orchestra - In The Christmas Mood | In The Christmas Mood
+Al Martino - White Christmas | Let It Snow!
+Perry Como and The Fontane Sisters - It's Beginning To Look A Lot Like Christmas | The Greatest Holiday Duets
