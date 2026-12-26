@@ -20,7 +20,7 @@ Felix Ayo/I Musici - Concerto No. 10 In B Flat, RV 362 'La Caccia' (Hunt) | Viva
 Andreas Martin - Suite c-Moll, BWV 997 | Bach
 Pepe Romero/Academy of St. Martin-in-the-Fields Chamber Ens - Quintets For Guitar And Strings, No. 9 In C, G. 453 'La Rit
 Alfred Brendel - 6 Moments Musicaux, D 780, No. 1 In C | Schubert
-Mikael Helasvuo and Jukka Savijoki - Gran Duo Concertant, Op. 85
+Mikael Helasvuo and Jukka Savijoki - Gran Duo Concertant, Op. 85 | Giuliani
 Friedrich Gulda - The Well-tempered Clavier, Book II Preludes And Fugues, BWV | Bach
 Heinrich Albert Duo - String Quartet In E Major, Hob III. 8 | Vienna Guitar Duos
 New York Philharmonic - Carmen Suite No. 2 | Bizet
@@ -54,3 +54,4 @@ Aurele Nicolet/Royal Concertgebouw Orchestra - Andante In C, K. 315, For Flute A
 Murray Perahia - French Suite No. 1 In D Minor, BWV 812 | Johann Sebastian Bach
 Aeolian String Quartet - String Quartet In E Flat Major, Op. 1 No. 2 | Haydn
 Yo-Yo Ma - Cello Suite No. 6 in D - 3. Courante | Bach
+Hamish Milne - Sonata for flute and keyboard in E flat major, BWV1031 | Bach
